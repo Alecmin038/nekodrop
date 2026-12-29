@@ -290,6 +290,20 @@ pub struct AdapterProfile {
 }
 
 impl AdapterProfile {
+    /// GUAXE54 reaches ready on 149 but was not discoverable there (#840).
+    /// Leave explicit pins and channel trials available for field testing.
+    pub fn launch_channel(&self, requested: i32, pin: i32) -> i32 {
+        if pin != 0 {
+            pin
+        } else if requested == 149 && self.bus == RadioBus::Usb
+            && self.vendor_id == "0DB0" && self.device_id == "991D"
+        {
+            6
+        } else {
+            requested
+        }
+    }
+
     /// The hardware ID Windows binds a driver to: `PCI\VEN_xxxx&DEV_yyyy` or `USB\VID_xxxx&PID_yyyy`.
     pub fn hardware_id(&self) -> String {
         hardware_id_of(self.bus, &self.vendor_id, &self.device_id)
@@ -1733,6 +1747,17 @@ mod tests {
         assert_eq!(be.capabilities.min_bar_bytes, 0x2000);
         assert!(be.capabilities.station_on_24ghz);
         assert_eq!(effective_mode(NetMode::Concurrent, &be.capabilities), NetMode::Concurrent);
+    }
+
+    #[test]
+    fn guaxe54_avoids_automatic_149_without_overriding_pins_or_other_boards() {
+        let msi = match_active(r"USB\VID_0DB0&PID_991D").unwrap();
+        let tplink = match_active(r"USB\VID_2357&PID_0150").unwrap();
+        assert_eq!(msi.launch_channel(149, 0), 6);
+        assert_eq!(msi.launch_channel(44, 0), 44);
+        assert_eq!(msi.launch_channel(6, 149), 149);
+        assert_eq!(msi.launch_channel(149, 44), 44);
+        assert_eq!(tplink.launch_channel(149, 0), 149);
     }
 
     #[test]

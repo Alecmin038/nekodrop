@@ -55,6 +55,11 @@ public sealed record AdapterProfile(string VendorId, string DeviceId, string Ven
     /// <summary>The hardware ID Windows binds a driver to (UpdateDriverForPlugAndPlayDevices).</summary>
     public string HardwareId => CardCatalog.HardwareIdOf(Bus, VendorId, DeviceId);
 
+    // GUAXE54 was undiscoverable on 149 (#840). Preserve explicit pins for retesting.
+    public int LaunchChannel(int requested, int pin) =>
+        pin != 0 ? pin :
+        requested == 149 && Bus == CardCatalog.UsbBus && VendorId == "0DB0" && DeviceId == "991D" ? 6 : requested;
+
     /// <summary>The proxy INF's name without extension, as found inside a renamed oemNN.inf (issue #12).</summary>
     public string ProxyInfStem => Path.GetFileNameWithoutExtension(ProxyInfName);
 }
@@ -961,6 +966,9 @@ public static class CardCatalog
         {
             Check(EffectiveMode(NetMode.Concurrent, msi.Capabilities) == NetMode.OnDemand, "MSI must use OnDemand");
             Check(IsVendorProviderMatch(msi, "Micro-Star INT'L CO., LTD"), "MSI provider not matched");
+            Check(msi.LaunchChannel(149, 0) == 6 && msi.LaunchChannel(44, 0) == 44 &&
+                msi.LaunchChannel(6, 149) == 149 &&
+                MatchActive(@"USB\VID_2357&PID_0150")?.LaunchChannel(149, 0) == 149, "MSI automatic channel");
             Check(SameLaunch(BuildRadioLaunch(msi, 149, "", null, false, false),
                 "nekodrop-radio-rtl.exe", "149", "--width", "80", "--usb", "0db0:991d"), "MSI USB launch");
         }

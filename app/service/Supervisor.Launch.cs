@@ -66,7 +66,7 @@ public sealed partial class Supervisor
                 (commitChannelMove = prepareChannelMove()) is null)) return false;
             moveGeneration = _moveGen;
             channel = Chip.ChannelFor(
-                _cfg.PinChannel != 0 ? _cfg.PinChannel : requestedChannel, _cfg.Country);
+                _profile.LaunchChannel(requestedChannel, _cfg.PinChannel), _cfg.Country);
             State = RadioState.Starting; _channel = channel; _detail = "";
             _stationRetained = _awdlAttached = false;
             _earlyFirmwareError = false;
@@ -235,7 +235,7 @@ public sealed partial class Supervisor
                 if (!_wanted || epoch != _wifiEpoch || gen != _launchGen ||
                     (commitChannelMove is not null && _moveGen != moveGeneration)) return false;
                 channel = Chip.ChannelFor(
-                    _cfg.PinChannel != 0 ? _cfg.PinChannel : requestedChannel, _cfg.Country);
+                    _profile.LaunchChannel(requestedChannel, _cfg.PinChannel), _cfg.Country);
                 _channel = channel;
                 _startedAt = DateTime.UtcNow;
                 // The radio counts AWDL frames from 0 again; without this a restart

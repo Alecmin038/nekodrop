@@ -328,10 +328,8 @@ impl Supervisor {
                 .filter(|_| chip_traits(c.profile.chip).station_on_awdl_channel && sta.is_some())
             {
                 n.channel
-            } else if cfg.pin_channel != 0 {
-                cfg.pin_channel
             } else {
-                requested
+                c.profile.launch_channel(requested, cfg.pin_channel)
             },
             Some(&cfg.country),
         );
