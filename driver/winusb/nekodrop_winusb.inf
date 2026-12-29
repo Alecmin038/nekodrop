@@ -23,6 +23,8 @@ PnpLockdown = 1
 %Provider% = Models, NTamd64.10.0...19041
 
 [Models.NTamd64.10.0...19041]
+; MSI AXE5400: single-function USB WLAN, C8852C. No Bluetooth interface.
+%DeviceDescMSI% = WinUSB_Install, USB\VID_0DB0&PID_991D
 %DeviceDesc% = WinUSB_Install, USB\VID_2357&PID_0150
 ; RTL8821CU is a composite device: the Wi-Fi function is USB interface 2 (MI_02).
 %DeviceDesc8821CU% = WinUSB_Install, USB\VID_0BDA&PID_C820&MI_02
@@ -53,6 +55,7 @@ Needs   = winusb.NT.Services
 
 [Strings]
 Provider   = "winairdrop project"
+DeviceDescMSI = "MSI AXE5400 Wi-Fi (nekodrop WinUSB, experimental)"
 DeviceDesc = "TP-Link RTL8832CU Wi-Fi user-space radio (nekodrop WinUSB)"
 DeviceDesc8821CU = "Realtek RTL8821CU Wi-Fi user-space radio (nekodrop WinUSB, MI_02)"
 DeviceDesc8851BU = "Realtek RTL8851BU Wi-Fi user-space radio (nekodrop WinUSB, MI_02, experimental)"

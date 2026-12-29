@@ -195,7 +195,8 @@ fn adapters(map: &HashMap<String, u32>) -> Value {
             && !matches!(
                 id.split("&REV_").next(),
                 Some(
-                    r"USB\VID_2357&PID_0150"
+                    r"USB\VID_0DB0&PID_991D"
+                        | r"USB\VID_2357&PID_0150"
                         | r"USB\VID_0BDA&PID_C820&MI_02"
                         | r"USB\VID_0BDA&PID_C811"
                         | r"USB\VID_A69C&PID_88DE"

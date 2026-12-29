@@ -43,7 +43,7 @@ impl RadioVendor {
     /// USB vendor IDs of adapters shipping this vendor's chips (e.g. TP-Link "2357").
     pub const fn usb_vendor_ids(self) -> &'static [&'static str] {
         match self {
-            RadioVendor::Realtek => &["2357", "0BDA"],
+            RadioVendor::Realtek => &["2357", "0BDA", "0DB0"],
             RadioVendor::Aic => &["A69C"],
             RadioVendor::Intel | RadioVendor::MediaTek | RadioVendor::Qualcomm => &[],
         }
@@ -1506,6 +1506,15 @@ mod tests {
             "nekodrop-radio-rtw89.exe",
             &["149", "--width", "80", "--country", "CA"],
         );
+
+        let msi = match_active(r"USB\VID_0DB0&PID_991D\1").unwrap();
+        for (channel, ch, width) in [(6, "6", "20"), (149, "149", "80")] {
+            assert_launch(
+                &plan(msi.clone(), channel, "", None, false, false, false, false, false, false),
+                "nekodrop-radio-rtl.exe",
+                &[ch, "--width", width, "--usb", "0db0:991d"],
+            );
+        }
 
         // TP-Link RTL8832CU USB
         let usb = match_active(r"USB\VID_2357&PID_0150\00e04c000001").unwrap();

@@ -105,5 +105,22 @@
   [
     "AX211",
     "invalid"
+  ],
+  [
+    "USB\\VID_0DB0&PID_991D&REV_0000",
+    "listed",
+    "MSI AXE5400 (RTL8852CU, experimental)"
+  ],
+  [
+    "USB\\VID_0DB0&PID_991E",
+    "research"
+  ],
+  [
+    "USB\\VID_0DB0&PID_991D0",
+    "invalid"
+  ],
+  [
+    "PCI\\VEN_0DB0&DEV_991D",
+    "research"
   ]
 ]

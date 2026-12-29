@@ -254,6 +254,9 @@ public static class CardCatalog
         // on-demand AWDL VHT80, 2 MiB BAR0.
         new AdapterProfile("17CB", "1107", "Qualcomm", "WCN7850 (FastConnect 7800)", ChipKind.QcaWcn7850, QcaWcn7850Caps,
             ProxyInf, ProxyService, ProxyProvider, ["Qualcomm"], Active: true),
+        // Single-function MSI AXE5400. Kestrel maps 0DB0:991D to C8852C.
+        new AdapterProfile("0DB0", "991D", "MSI", "AXE5400 (RTL8852CU, experimental)", ChipKind.Rtl8852Usb, RtlUsbCaps,
+            UsbProxyInf, UsbProxyService, ProxyProvider, ["Micro-Star", "MSI", "Realtek"], Active: true) { Bus = UsbBus },
         // TP-Link RTL8832CU (USB, C8852C die): the RTL8852 devourer radio over WinUSB
         // (nekodrop-radio-rtl.exe --usb 2357:0150). On demand only, and no BAR to map.
         new AdapterProfile("2357", "0150", "TP-Link", "RTL8832CU (USB)", ChipKind.Rtl8852Usb, RtlUsbCaps,
@@ -608,8 +611,8 @@ public static class CardCatalog
               "chip start channels");
 
         // Match the Rust catalog self-test. PCI has 22 Intel, 7 Realtek,
-        // 12 MediaTek and 1 Qualcomm profile. USB has 5 profiles.
-        const int expectedActive = 47;
+        // 12 MediaTek and 1 Qualcomm profile. USB has 6 profiles.
+        const int expectedActive = 48;
         Check(ActiveProfiles.Count == expectedActive, $"{ActiveProfiles.Count} active profiles, expected {expectedActive}");
         Check(AllProfiles.Count == ActiveProfiles.Count, $"{AllProfiles.Count} total profiles, expected {ActiveProfiles.Count}");
 
@@ -951,6 +954,18 @@ public static class CardCatalog
             Check(diag is { Active: false, Chip: ChipKind.QcaWcn7850 }, $"unknown WCN7850 {unknownQca} must classify inactive");
             Check(MatchActive(unknownQca) is null, $"unknown WCN7850 {unknownQca} must not be taken automatically");
         }
+
+        var msi = MatchActive(@"USB\VID_0DB0&PID_991D&REV_0000");
+        if (msi is null) fail.Add("MSI AXE5400 missing");
+        else
+        {
+            Check(EffectiveMode(NetMode.Concurrent, msi.Capabilities) == NetMode.OnDemand, "MSI must use OnDemand");
+            Check(IsVendorProviderMatch(msi, "Micro-Star INT'L CO., LTD"), "MSI provider not matched");
+            Check(SameLaunch(BuildRadioLaunch(msi, 149, "", null, false, false),
+                "nekodrop-radio-rtl.exe", "149", "--width", "80", "--usb", "0db0:991d"), "MSI USB launch");
+        }
+        Check(MatchActive(@"USB\VID_0DB0&PID_991E") is null && MatchActive(@"PCI\VEN_0DB0&DEV_991D") is null,
+              "non-AXE5400 device matched");
 
         // Built-in TP-Link RTL8832CU (USB 2357:0150): active, the devourer radio over WinUSB,
         // on demand only, no register BAR, and --usb vid:pid on every launch.
