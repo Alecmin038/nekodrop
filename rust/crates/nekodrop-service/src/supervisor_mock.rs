@@ -4114,3 +4114,74 @@ fn intel_9560_joins_wifi_concurrently_on_both_awdl_and_cross_channels() {
         assert_eq!(s.snapshot()["concurrentFallback"], "", "channel {channel}");
     }
 }
+
+#[test]
+fn guaxe54_automatic_peer_channel_skips_149_restarts_and_keeps_44_and_pins() {
+    let msi = crate::card_catalog::match_active(r"USB\VID_0DB0&PID_991D").unwrap();
+    let h = Arc::new(MockHardwareBackend::with_profile(msi.clone()));
+    h.state().no_auto_saved = true;
+    let s = Supervisor::with_backend(
+        ServiceConfig { mode: NetMode::Dedicated, country: "CN".into(), ..Default::default() },
+        &RadioPluginHost::default(),
+        h.clone(),
+    );
+    let t = Instant::now();
+    s.boot();
+    s.tick(t);
+    assert_eq!(h.state().last_launch.as_ref().unwrap().args[0], "6");
+    h.line("ready on channel 6");
+    s.tick(t + sec(1));
+    let launches = h.state().ops.iter().filter(|op| *op == "radio").count();
+
+    // Repeated peer channel 149 announcements across multiple idle windows must not restart or learn 149.
+    for i in 1..=4 {
+        let at = t + sec(i * 45);
+        h.line(r#"{"v":1,"event":"peer","channel":149,"country":"CN"}"#);
+        s.tick(at);
+        s.tick(at + sec(20));
+        assert_eq!(h.state().ops.iter().filter(|op| *op == "radio").count(), launches);
+        assert_eq!(s.snapshot()["channel"], 6);
+        assert_eq!(s.lock().config.peer_channel, 0);
+    }
+
+    // Channel 44 still triggers a normal automatic move and is learned.
+    h.line(r#"{"v":1,"event":"peer","channel":44,"country":"CN"}"#);
+    s.tick(t + sec(240));
+    s.tick(t + sec(260));
+    assert_eq!(h.state().ops.iter().filter(|op| *op == "radio").count(), launches + 1);
+    assert_eq!(h.state().last_launch.as_ref().unwrap().args[0], "44");
+    assert_eq!(s.lock().config.peer_channel, 44);
+
+    // Manual pin to 149 on GUAXE54 is still honored.
+    let hp = Arc::new(MockHardwareBackend::with_profile(msi));
+    hp.state().no_auto_saved = true;
+    let sp = Supervisor::with_backend(
+        ServiceConfig { mode: NetMode::Dedicated, country: "CN".into(), pin_channel: 149, ..Default::default() },
+        &RadioPluginHost::default(),
+        hp.clone(),
+    );
+    sp.boot();
+    sp.tick(t);
+    assert_eq!(hp.state().last_launch.as_ref().unwrap().args[0], "149");
+
+    // Other USB cards still move to and learn 149 automatically.
+    let tplink = crate::card_catalog::match_active(r"USB\VID_2357&PID_0150").unwrap();
+    let ht = Arc::new(MockHardwareBackend::with_profile(tplink));
+    ht.state().no_auto_saved = true;
+    let st = Supervisor::with_backend(
+        ServiceConfig { mode: NetMode::Dedicated, country: "CN".into(), ..Default::default() },
+        &RadioPluginHost::default(),
+        ht.clone(),
+    );
+    st.boot();
+    st.tick(t);
+    ht.line("ready on channel 6");
+    st.tick(t + sec(1));
+    let tp_launches = ht.state().ops.iter().filter(|op| *op == "radio").count();
+    ht.line(r#"{"v":1,"event":"peer","channel":149,"country":"CN"}"#);
+    st.tick(t + sec(20));
+    st.tick(t + sec(40));
+    assert_eq!(ht.state().ops.iter().filter(|op| *op == "radio").count(), tp_launches + 1);
+    assert_eq!(ht.state().last_launch.as_ref().unwrap().args[0], "149");
+    assert_eq!(st.lock().config.peer_channel, 149);
+}

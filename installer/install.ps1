@@ -135,9 +135,10 @@ $WifiChips = @{
   '14E4:4331' = @('bcm', 'Broadcom BCM4331')
   '14E4:4353' = @('bcm', 'Broadcom BCM43224')
   '14E4:4357' = @('bcm', 'Broadcom BCM43225')
+  # MSI AXE5400 (USB 0DB0:991D, single-function C8852C die), driven over libusb/WinUSB.
+  '0DB0:991D' = @('supported-rtl-usb', 'MSI AXE5400 (RTL8852CU, experimental)')
   # TP-Link USB adapters (Realtek silicon under TP-Link's own USB VID), driven
   # over libusb/WinUSB. The RTL8832CU is the C8852C die the RTL backend runs.
-  '0DB0:991D' = @('supported-rtl-usb', 'MSI AXE5400 (RTL8852CU, experimental)')
   '2357:0150' = @('supported-rtl-usb', 'TP-Link RTL8832CU (USB)')
   # Realtek RTL8821CU (USB 0BDA:C820, MI_02 WLAN function, Jaguar2 C8821C).
   '0BDA:C820' = @('supported-rtl-usb', 'Realtek RTL8821CU (USB, experimental)')

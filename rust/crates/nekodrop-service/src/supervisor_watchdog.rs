@@ -206,6 +206,16 @@ impl SupervisorInner {
                         .iter()
                         .any(|k| k.has_key() && k.auto_connect))
     }
+    fn resolve_peer_channel(&self, requested: i32) -> (i32, bool) {
+        let target = self.rt.card.as_ref().map_or(requested, |c| {
+            radio_backends::chip_channel_for(
+                c.profile.chip,
+                c.profile.launch_channel(requested, 0),
+                Some(&self.config.country),
+            )
+        });
+        (target, target == requested)
+    }
     fn watch(&mut self, now: Instant, radio: bool, awdl: bool, tap: bool, wired: bool) {
         if self.rt.pending.is_some() {
             return;
@@ -344,7 +354,8 @@ impl SupervisorInner {
                 self.queue(Work::Launch(6));
                 return;
             }
-            if let Some((ch, t)) = self.rt.peer {
+            if let Some((peer_ch, t)) = self.rt.peer {
+                let (ch, _) = self.resolve_peer_channel(peer_ch);
                 if ch != self.channel
                     && AwdlChannelPolicy::channel_move_ready(
                         matches!(self.channel, 44 | 149),
@@ -413,15 +424,22 @@ impl Supervisor {
                     s.config.peer_visits_149 = true;
                     save = true
                 }
-                if let Some(ch @ (44 | 149)) = v["channel"].as_i64() {
-                    let ch = ch as i32;
+                if let Some(requested @ (44 | 149)) = v["channel"].as_i64() {
+                    let requested = requested as i32;
                     if s.effective_pin() == 0 && !s.rt.avoid5 {
-                        if s.rt.peer.is_none_or(|p| p.0 != ch) {
-                            s.rt.peer = Some((ch, now))
-                        }
-                        if s.channel == ch {
-                            s.config.peer_channel = ch;
-                            save = true
+                        let (target, learnable) = s.resolve_peer_channel(requested);
+                        if s.channel == target {
+                            if learnable {
+                                if s.rt.peer.is_none_or(|p| p.0 != target) {
+                                    s.rt.peer = Some((target, now))
+                                }
+                                s.config.peer_channel = target;
+                                save = true
+                            } else {
+                                s.rt.peer = None;
+                            }
+                        } else if s.rt.peer.is_none_or(|p| p.0 != target) {
+                            s.rt.peer = Some((target, now))
                         }
                     }
                 }
