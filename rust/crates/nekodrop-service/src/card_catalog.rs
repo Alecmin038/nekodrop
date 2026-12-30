@@ -1518,9 +1518,9 @@ mod tests {
     }
 
     #[test]
-    fn catalog_has_47_active_unique_valid_profiles() {
+    fn catalog_has_48_active_unique_valid_profiles() {
         let profiles = builtin_profiles();
-        assert_eq!(profiles.len(), 47);
+        assert_eq!(profiles.len(), 48);
         assert!(profiles.iter().all(|p| p.active));
 
         let mut seen = HashSet::new();
