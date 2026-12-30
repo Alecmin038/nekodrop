@@ -57,6 +57,8 @@ if ($Action -eq 'test') {
     Run-Lab @('check')
     & python -B (Join-Path $PSScriptRoot 'scripts\test_card_lab.py')
     if ($LASTEXITCODE) { throw 'Offline tests failed' }
+    & python -B (Join-Path $PSScriptRoot 'scripts\test_guaxe54_trial.py')
+    if ($LASTEXITCODE) { throw 'GUAXE54 trial tests failed' }
     return
 }
 if ($Action -eq 'plan') { $Action = 'card' }
